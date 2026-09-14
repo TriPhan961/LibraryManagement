@@ -1,3 +1,4 @@
+```text
 LibraryManagement/
 ├── CMakeLists.txt (hoặc LibraryManagement.pro)
 ├── data/                           # Thư mục chứa các file dữ liệu .txt
@@ -58,3 +59,4 @@ LibraryManagement/
 │   │   └── Validator.cpp
 │   │
 │   └── main.cpp                    # Điểm khởi chạy ứng dụng
+```
