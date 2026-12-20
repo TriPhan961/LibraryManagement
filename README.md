@@ -1,62 +1,27 @@
-```text
-LibraryManagement/
-├── CMakeLists.txt (hoặc LibraryManagement.pro)
-├── data/                           # Thư mục chứa các file dữ liệu .txt
-│   ├── books.txt
-│   ├── readers.txt
-│   ├── borrows.txt
-│   └── users.txt
-│
-├── include/                        # [TẤT CẢ FILE KHAI BÁO .h / .hpp]
-│   ├── ds/                         # Cấu trúc dữ liệu tự cài đặt (Template Class)
-│   │   ├── Node.h
-│   │   ├── LinkedList.h            # Template class thường viết gộp .h & implementation
-│   │   └── AVLTree.h
-│   │
-│   ├── models/                     # [Model Layer Headers]
-│   │   ├── User.h
-│   │   ├── Reader.h
-│   │   ├── Book.h
-│   │   └── BorrowRecord.h
-│   │
-│   ├── controllers/                # [Controller Layer Headers]
-│   │   ├── AuthController.h
-│   │   ├── BookController.h
-│   │   ├── ReaderController.h
-│   │   └── BorrowController.h
-│   │
-│   ├── views/                      # [View Layer Headers & UI]
-│   │   ├── LoginWindow.h
-│   │   ├── AdminDashboard.h
-│   │   └── ReaderDashboard.h
-│   │
-│   └── utils/                      # [Utility Headers]
-│       ├── FileHelper.h
-│       ├── IDGenerator.h
-│       └── Validator.h
-│
-├── src/                            # [TẤT CẢ FILE ĐỊNH NGHĨA .cpp]
-│   ├── models/                     # [Model Implementation]
-│   │   ├── User.cpp
-│   │   ├── Reader.cpp
-│   │   ├── Book.cpp
-│   │   └── BorrowRecord.cpp
-│   │
-│   ├── controllers/                # [Controller Implementation]
-│   │   ├── AuthController.cpp
-│   │   ├── BookController.cpp
-│   │   ├── ReaderController.cpp
-│   │   └── BorrowController.cpp
-│   │
-│   ├── views/                      # [View Implementation]
-│   │   ├── LoginWindow.cpp 
-│   │   ├── AdminDashboard.cpp
-│   │   ├── ReaderDashboard.cpp
-│   │
-│   ├── utils/                      # [Utility Implementation]
-│   │   ├── FileHelper.cpp
-│   │   ├── IDGenerator.cpp
-│   │   └── Validator.cpp
-│   │
-│   └── main.cpp                    # Điểm khởi chạy ứng dụng
+# Hệ thống quản lý thư viện
+
+Ứng dụng C++ giao diện dòng lệnh (console), không phụ thuộc Qt hay thư viện giao diện ngoài. Mã nguồn được chia thành models, controllers, services, repository, views, utils và danh sách liên kết tự cài đặt. Dữ liệu nằm trong bốn tệp CSV ở thư mục `data` cạnh chương trình.
+
+## Chức năng
+
+- Đăng nhập và phân quyền thủ thư / độc giả.
+- Tra cứu sách; thủ thư thêm, sửa, ngừng lưu hành sách và quản lý độc giả.
+- Lập phiếu mượn, trả sách, giới hạn 5 sách đang mượn và chặn mượn khi có sách quá hạn.
+- Độc giả xem danh mục sách và phiếu mượn của mình; thủ thư xem thống kê tồn kho và quá hạn.
+- Ghi CSV qua tệp tạm rồi thay tệp chính.
+
+## Tài khoản mẫu
+
+- Thủ thư: `admin` / `admin123`
+- Độc giả: mã độc giả, ví dụ `RD001` / `reader123`
+
+## Biên dịch và chạy
+
+Cần CMake 3.16 trở lên và trình biên dịch hỗ trợ C++17.
+
+```sh
+cmake -S . -B build
+cmake --build build
 ```
+
+Chạy `build/LibraryManagement` (Windows: `build\Debug\LibraryManagement.exe` hoặc `build\LibraryManagement.exe`).

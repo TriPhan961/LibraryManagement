@@ -1,0 +1,2 @@
+Username,PasswordHash,Role,ReaderID
+admin,admin123,LIBRARIAN,NULL
