@@ -1,4 +1,9 @@
 #include "repository/CSVHandler.h"
-#include "views/ConsoleUI.h"
-#include <iostream>
-int main(){CSVHandler data("data");try{if(!data.loadAll()){std::cerr<<"Khong the doc hoac tao cac tep CSV trong thu muc data.\n";return 1;}}catch(const std::exception& e){std::cerr<<"Du lieu CSV khong hop le: "<<e.what()<<'\n';return 1;}ConsoleUI ui(data);return ui.run();}
+#include "views/LoginDialog.h"
+#include "views/MainWindow.h"
+#include <QApplication>
+#include <QCoreApplication>
+#include <QDir>
+#include <QMessageBox>
+#include <exception>
+int main(int argc,char* argv[]){QApplication app(argc,argv);app.setApplicationName(QStringLiteral("Library Management"));app.setOrganizationName(QStringLiteral("Library"));QString dataDirectory=QDir::cleanPath(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("../../data")));CSVHandler data(dataDirectory.toStdString());try{if(!data.loadAll()){QMessageBox::critical(nullptr,QStringLiteral("Lỗi dữ liệu"),QStringLiteral("Không thể đọc hoặc tạo các tệp CSV trong thư mục data."));return 1;}}catch(const std::exception& e){QMessageBox::critical(nullptr,QStringLiteral("Dữ liệu không hợp lệ"),QString::fromUtf8(e.what()));return 1;}LoginDialog login(data);if(login.exec()!=QDialog::Accepted)return 0;MainWindow window(data,login.userRole(),login.readerId());window.show();return app.exec();}
