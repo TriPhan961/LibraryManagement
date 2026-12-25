@@ -1,1 +1,2 @@
 BookID,Title,Author,Category,Publisher,TotalQty,AvailableQty,Status
+"BK001","The Manager","Sir Alex Ferguson","Tự truyện","THBOOKS",10,10,ACTIVE

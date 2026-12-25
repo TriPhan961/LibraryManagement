@@ -1,2 +1,3 @@
 Username,PasswordHash,Role,ReaderID
 admin,admin123,LIBRARIAN,NULL
+RD001,reader123,READER,RD001

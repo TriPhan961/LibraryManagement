@@ -1,4 +1,4 @@
-build
-build-clean
+/build/
+/build-*/
 AGENTS.md
 PROJECT_RULES.md
