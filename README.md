@@ -5,6 +5,7 @@
 ## Chức năng
 
 - Đăng nhập, phân quyền thủ thư và độc giả.
+- Nút đăng xuất ở góc trên bên phải; sau khi đăng xuất, ứng dụng trở lại màn hình đăng nhập.
 - Tra cứu sách; thủ thư thêm, sửa và ngừng lưu hành sách.
 - Quản lý hồ sơ độc giả, lập phiếu mượn và ghi nhận trả sách.
 - Chặn mượn khi hết sách, độc giả có phiếu quá hạn hoặc đã mượn tối đa 5 quyển.

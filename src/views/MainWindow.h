@@ -10,6 +10,7 @@ class QStackedWidget;
 class QTableWidget;
 
 class MainWindow : public QMainWindow {
+    Q_OBJECT
     CSVHandler& data;
     bool librarian;
     std::string readerId;
@@ -33,4 +34,6 @@ class MainWindow : public QMainWindow {
     void borrowBook(); void returnBook();
 public:
     MainWindow(CSVHandler& data, const std::string& role, const std::string& readerId, QWidget* parent=nullptr);
+signals:
+    void logoutRequested();
 };
