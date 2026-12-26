@@ -3,6 +3,7 @@
 #include "../controllers/ReaderController.h"
 #include "../controllers/BorrowController.h"
 #include <QDate>
+#include <QDateEdit>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -47,7 +48,7 @@ static void putRow(QTableWidget *table, int row, const QStringList &values)
     }
 }
 static bool collectForm(QWidget *parent, const QString &title, const QStringList &labels,
-                        const QStringList &initial, QStringList &values)
+                        const QStringList &initial, QStringList &values, bool passwordLast = false)
 {
     QDialog dialog(parent);
     dialog.setWindowTitle(title);
@@ -57,6 +58,8 @@ static bool collectForm(QWidget *parent, const QString &title, const QStringList
     for (int i = 0; i < labels.size() && i < 5; ++i)
     {
         fields[i] = new QLineEdit;
+        if (passwordLast && i == labels.size() - 1)
+            fields[i]->setEchoMode(QLineEdit::Password);
         if (i < initial.size())
             fields[i]->setText(initial[i]);
         form.addRow(labels[i], fields[i]);
@@ -253,7 +256,7 @@ void MainWindow::buildInterface()
         add->setObjectName(QStringLiteral("primary"));
         h->addWidget(add);
         rv->addLayout(h);
-        readersTable = makeTable({QStringLiteral("MÃ ĐỘC GIẢ"), QStringLiteral("HỌ VÀ TÊN"), QStringLiteral("SỐ ĐIỆN THOẠI"), QStringLiteral("EMAIL"), QStringLiteral("TRẠNG THÁI")});
+        readersTable = makeTable({QStringLiteral("MÃ ĐỘC GIẢ"), QStringLiteral("HỌ VÀ TÊN"), QStringLiteral("SỐ ĐIỆN THOẠI"), QStringLiteral("EMAIL"), QStringLiteral("USERNAME"), QStringLiteral("TRẠNG THÁI")});
         rv->addWidget(readersTable);
         auto *acts = new QHBoxLayout;
         acts->addStretch();
@@ -291,25 +294,44 @@ void MainWindow::buildInterface()
         auto *bookInput = new QLineEdit;
         bookInput->setObjectName(QStringLiteral("borrowBook"));
         bookInput->setPlaceholderText(QStringLiteral("Mã sách, ví dụ BK001"));
+        auto *dueInput = new QDateEdit(QDate::currentDate().addDays(14));
+        dueInput->setObjectName(QStringLiteral("borrowDueDate"));
+        dueInput->setCalendarPopup(true);
+        dueInput->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
         auto *issue = new QPushButton(QStringLiteral("Lập phiếu mượn"));
         issue->setObjectName(QStringLiteral("primary"));
         form->addWidget(readerInput);
         form->addWidget(bookInput);
+        form->addWidget(dueInput);
         form->addWidget(issue);
         lv->addWidget(panel);
-        connect(issue, &QPushButton::clicked, this, [this, readerInput, bookInput]
-                {BorrowController c(data,true);std::string error;if(!c.borrow(stdstr(readerInput->text().trimmed()),stdstr(bookInput->text().trimmed()),error))QMessageBox::warning(this,QStringLiteral("Không thể mượn"),qstr(error));else statusText->setText(QStringLiteral("Đã tạo phiếu mượn thành công."));readerInput->clear();bookInput->clear();refresh(); });
+        connect(issue, &QPushButton::clicked, this, [this, readerInput, bookInput, dueInput]
+                {BorrowController c(data,true);std::string error;if(!c.borrow(stdstr(readerInput->text().trimmed()),stdstr(bookInput->text().trimmed()),stdstr(dueInput->date().toString(Qt::ISODate)),error))QMessageBox::warning(this,QStringLiteral("Không thể mượn"),qstr(error));else statusText->setText(QStringLiteral("Đã tạo phiếu mượn thành công."));readerInput->clear();bookInput->clear();refresh(); });
     }
     borrowsTable = makeTable({QStringLiteral("MÃ PHIẾU"), QStringLiteral("MÃ ĐỘC GIẢ"), QStringLiteral("MÃ SÁCH"), QStringLiteral("NGÀY MƯỢN"), QStringLiteral("HẠN TRẢ"), QStringLiteral("NGÀY TRẢ"), QStringLiteral("TRẠNG THÁI")});
     lv->addWidget(borrowsTable);
     if (librarian)
     {
         auto *actions = new QHBoxLayout;
-        actions->addStretch();
+        auto *dueInput = new QDateEdit(QDate::currentDate().addDays(14));
+        dueInput->setObjectName(QStringLiteral("changeDueDate"));
+        dueInput->setCalendarPopup(true);
+        dueInput->setDisplayFormat(QStringLiteral("dd/MM/yyyy"));
+        auto *allDue = new QPushButton(QStringLiteral("Áp dụng hạn cho toàn bộ phiếu đang mượn"));
+        allDue->setObjectName(QStringLiteral("secondary"));
+        auto *oneDue = new QPushButton(QStringLiteral("Đổi hạn phiếu đã chọn"));
+        oneDue->setObjectName(QStringLiteral("secondary"));
         auto *giveBack = new QPushButton(QStringLiteral("Ghi nhận trả sách"));
         giveBack->setObjectName(QStringLiteral("secondary"));
+        actions->addWidget(dueInput);
+        actions->addWidget(allDue);
+        actions->addWidget(oneDue);
         actions->addWidget(giveBack);
         lv->addLayout(actions);
+        connect(allDue, &QPushButton::clicked, this, [this, dueInput]
+                { updateAllDueDates(dueInput->date()); });
+        connect(oneDue, &QPushButton::clicked, this, [this, dueInput]
+                { updateSelectedDueDate(dueInput->date()); });
         connect(giveBack, &QPushButton::clicked, this, [this]
                 { returnBook(); });
     }
@@ -380,7 +402,14 @@ void MainWindow::refresh()
         for (int i = 0; i < data.readers.size(); ++i)
         {
             const Reader &r = data.readers.at(i);
-            putRow(readersTable, readersTable->rowCount(), {qstr(r.id), qstr(r.fullName), qstr(r.phone), qstr(r.email), r.status == "ACTIVE" ? QStringLiteral("Hoạt động") : QStringLiteral("Đã khóa")});
+            std::string username;
+            for (int j = 0; j < data.accounts.size(); ++j)
+                if (data.accounts.at(j).readerId == r.id)
+                {
+                    username = data.accounts.at(j).username;
+                    break;
+                }
+            putRow(readersTable, readersTable->rowCount(), {qstr(r.id), qstr(r.fullName), qstr(r.phone), qstr(r.email), qstr(username), r.status == "ACTIVE" ? QStringLiteral("Hoạt động") : QStringLiteral("Đã khóa")});
         }
     }
     int activeLoans = 0, overdue = 0;
@@ -478,14 +507,14 @@ void MainWindow::disableBook()
 void MainWindow::addReader()
 {
     QStringList v;
-    if (!collectForm(this, QStringLiteral("Thêm độc giả"), {QStringLiteral("Họ và tên"), QStringLiteral("Số điện thoại (10 số)"), QStringLiteral("Email")}, {}, v))
+    if (!collectForm(this, QStringLiteral("Thêm độc giả"), {QStringLiteral("Họ và tên"), QStringLiteral("Số điện thoại (10 số)"), QStringLiteral("Email"), QStringLiteral("Username"), QStringLiteral("Mật khẩu (tối thiểu 6 ký tự)")}, {}, v, true))
         return;
     ReaderController c(data, librarian);
     std::string error;
-    if (!c.add(stdstr(v[0]), stdstr(v[1]), stdstr(v[2]), error))
+    if (!c.add(stdstr(v[0]), stdstr(v[1]), stdstr(v[2]), stdstr(v[3]), stdstr(v[4]), error))
         QMessageBox::warning(this, QStringLiteral("Không thể thêm độc giả"), qstr(error));
     else
-        QMessageBox::information(this, QStringLiteral("Tạo tài khoản"), QStringLiteral("Mã đăng nhập là mã độc giả mới. Mật khẩu mặc định: reader123."));
+        QMessageBox::information(this, QStringLiteral("Đã tạo độc giả"), QStringLiteral("Hồ sơ và tài khoản đăng nhập đã được lưu."));
     refresh();
 }
 void MainWindow::editReader()
@@ -500,12 +529,19 @@ void MainWindow::editReader()
         if (data.readers.at(i).id == id)
         {
             const Reader &r = data.readers.at(i);
-            QStringList initial{qstr(r.fullName), qstr(r.phone), qstr(r.email)}, v;
-            if (!collectForm(this, QStringLiteral("Cập nhật độc giả"), {QStringLiteral("Họ và tên"), QStringLiteral("Số điện thoại"), QStringLiteral("Email")}, initial, v))
+            std::string username;
+            for (int j = 0; j < data.accounts.size(); ++j)
+                if (data.accounts.at(j).readerId == id)
+                {
+                    username = data.accounts.at(j).username;
+                    break;
+                }
+            QStringList initial{qstr(r.fullName), qstr(r.phone), qstr(r.email), qstr(username), QString()}, v;
+            if (!collectForm(this, QStringLiteral("Cập nhật độc giả"), {QStringLiteral("Họ và tên"), QStringLiteral("Số điện thoại"), QStringLiteral("Email"), QStringLiteral("Username"), QStringLiteral("Mật khẩu mới (để trống nếu giữ nguyên)")}, initial, v, true))
                 return;
             ReaderController c(data, librarian);
             std::string error;
-            if (!c.update(id, stdstr(v[0]), stdstr(v[1]), stdstr(v[2]), error))
+            if (!c.update(id, stdstr(v[0]), stdstr(v[1]), stdstr(v[2]), stdstr(v[3]), stdstr(v[4]), error))
                 QMessageBox::warning(this, QStringLiteral("Không thể cập nhật"), qstr(error));
             else
                 statusText->setText(QStringLiteral("Đã cập nhật độc giả."));
@@ -531,18 +567,6 @@ void MainWindow::disableReader()
         statusText->setText(QStringLiteral("Đã khóa tài khoản độc giả."));
     refresh();
 }
-void MainWindow::borrowBook()
-{
-    auto *r = findChild<QLineEdit *>(QStringLiteral("borrowReader"));
-    auto *b = findChild<QLineEdit *>(QStringLiteral("borrowBook"));
-    if (!r || !b)
-        return;
-    BorrowController c(data, librarian);
-    std::string error;
-    if (!c.borrow(stdstr(r->text().trimmed()), stdstr(b->text().trimmed()), error))
-        QMessageBox::warning(this, QStringLiteral("Không thể mượn sách"), qstr(error));
-    refresh();
-}
 void MainWindow::returnBook()
 {
     std::string id = selectedId(borrowsTable);
@@ -557,5 +581,33 @@ void MainWindow::returnBook()
         QMessageBox::warning(this, QStringLiteral("Không thể trả sách"), qstr(error));
     else
         statusText->setText(QStringLiteral("Đã ghi nhận trả sách."));
+    refresh();
+}
+void MainWindow::updateSelectedDueDate(const QDate &date)
+{
+    std::string id = selectedId(borrowsTable);
+    if (id.empty())
+    {
+        QMessageBox::information(this, QStringLiteral("Chọn phiếu mượn"), QStringLiteral("Hãy chọn phiếu đang mượn cần đổi hạn trả."));
+        return;
+    }
+    BorrowController c(data, librarian);
+    std::string error;
+    if (!c.updateDueDate(id, stdstr(date.toString(Qt::ISODate)), error))
+        QMessageBox::warning(this, QStringLiteral("Không thể đổi hạn trả"), qstr(error));
+    else
+        statusText->setText(QStringLiteral("Đã cập nhật hạn trả cho phiếu ") + qstr(id) + QStringLiteral("."));
+    refresh();
+}
+void MainWindow::updateAllDueDates(const QDate &date)
+{
+    if (QMessageBox::question(this, QStringLiteral("Xác nhận đổi hạn"), QStringLiteral("Áp dụng ngày hạn trả mới cho tất cả phiếu đang mượn?")) != QMessageBox::Yes)
+        return;
+    BorrowController c(data, librarian);
+    std::string error;
+    if (!c.updateAllDueDates(stdstr(date.toString(Qt::ISODate)), error))
+        QMessageBox::warning(this, QStringLiteral("Không thể đổi hạn trả"), qstr(error));
+    else
+        statusText->setText(QStringLiteral("Đã cập nhật hạn trả cho toàn bộ phiếu đang mượn."));
     refresh();
 }
