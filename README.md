@@ -5,8 +5,11 @@
 ## Chức năng
 
 - Đăng nhập, phân quyền thủ thư và độc giả.
+- Vai trò được xác định từ tài khoản trong `accounts.csv`; form đăng nhập không cần chọn vai trò.
+- Nút đăng xuất ở góc trên bên phải; sau khi đăng xuất, ứng dụng trở lại màn hình đăng nhập.
 - Tra cứu sách; thủ thư thêm, sửa và ngừng lưu hành sách.
-- Quản lý hồ sơ độc giả, lập phiếu mượn và ghi nhận trả sách.
+- Quản lý hồ sơ độc giả; khi tạo hồ sơ, thủ thư tự đặt username và mật khẩu, username được kiểm tra trùng.
+- Lập phiếu mượn với hạn trả tùy chọn; thay hạn cho một phiếu hoặc tất cả phiếu đang mượn.
 - Chặn mượn khi hết sách, độc giả có phiếu quá hạn hoặc đã mượn tối đa 5 quyển.
 - Thống kê sách sẵn có, phiếu đang mượn và phiếu quá hạn.
 - Ghi dữ liệu CSV qua tệp tạm rồi thay tệp chính.
@@ -14,7 +17,7 @@
 ## Tài khoản mẫu
 
 - Thủ thư: `admin` / `admin123`
-- Độc giả: mã độc giả (ví dụ `RD001`) / `reader123`
+- Độc giả: dùng username và mật khẩu do thủ thư tạo trong hồ sơ độc giả.
 
 ## Biên dịch và chạy trên Windows
 

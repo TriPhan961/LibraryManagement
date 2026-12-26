@@ -1,2 +1,3 @@
 ReaderID,FullName,Phone,Email,Status
 "RD001","HoHuy","1234567890","abc@gmail.com",ACTIVE
+"RD002","Pco","0987654321","pco09@gmail.com",ACTIVE

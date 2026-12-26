@@ -1,2 +1,3 @@
 BookID,Title,Author,Category,Publisher,TotalQty,AvailableQty,Status
 "BK001","The Manager","Sir Alex Ferguson","Tự truyện","THBOOKS",10,10,ACTIVE
+"BK002","Trăng khi tròn khi khuyết","Shogo Sato","Truyện","HUYHOANG",5,3,ACTIVE
