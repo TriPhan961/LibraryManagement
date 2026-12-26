@@ -26,7 +26,7 @@
 ## 3. Cấu trúc thư mục
 
 ```text
-ProjectPFIEV_LibraryManagement/
+LibraryManagement/
 ├── CMakeLists.txt             # Cấu hình biên dịch CMake và Qt 6
 ├── README.md
 ├── data/                      # Dữ liệu CSV của ứng dụng
